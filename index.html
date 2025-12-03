@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlayCheck MVP: Availability Tracker</title>
+    <style>
+        /* CSS */
+        :root {
+            --primary-color: #2c7be5;
+            --secondary-color: #f7f7f7;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --border-color: #e9ecef;
+            --text-color: #343a40;
+            --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            margin: 0;
+            padding: 20px;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            margin-top: 30px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Forms & Inputs */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input[type="text"], input[type="date"], input[type="time"], input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        #createEventBtn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        #createEventBtn:hover {
+            background-color: #2463b3;
+        }
+
+        /* RSVP Link & Info */
+        #rsvpLinkDisplay {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e6f0ff; /* Light primary background */
+            border: 1px solid #cce0ff;
+            border-radius: 4px;
+            word-wrap: break-word;
+        }
+
+        #rsvpLinkDisplay a {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        /* Dashboard/Table */
+        .dashboard-container {
+            margin-top: 30px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .dashboard-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px 15px;
+            font-size: 1.1em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+        }
+
+        table th, table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        table th {
+            background-color: var(--secondary-color);
+            font-weight: 700;
+            color: var(--text-color);
+        }
+
+        /* RSVP Player View */
+        #playerRsvpContainer {
+            display: none; /* Hidden by default, shown when link is clicked */
+            margin-top: 30px;
+            padding: 30px;
+            border: 2px dashed var(--primary-color);
+            border-radius: 8px;
+            background-color: #f0f8ff;
+        }
+
+        #playerRsvpContainer h3 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+        }
+
+        .rsvp-button {
+            margin-right: 10px;
+            font-size: 1.1em;
+            padding: 12px 20px;
+        }
+
+        .rsvp-yes { background-color: var(--success-color); color: white; }
+        .rsvp-yes:hover { background-color: #1e7e34; }
+        .rsvp-no { background-color: var(--danger-color); color: white; }
+        .rsvp-no:hover { background-color: #bd2130; }
+        .rsvp-maybe { background-color: var(--warning-color); color: var(--text-color); }
+        .rsvp-maybe:hover { background-color: #d39e00; }
+
+        .response-status {
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 3px;
+            display: inline-block;
+            font-size: 0.9em;
+        }
+
+        .status-Yes { background-color: #d4edda; color: var(--success-color); }
+        .status-No { background-color: #f8d7da; color: var(--danger-color); }
+        .status-Maybe { background-color: #fff3cd; color: var(--warning-color); }
+
+        .summary-block {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .summary-item {
+            flex: 1;
+            padding: 15px;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .summary-Yes { background-color: #d4edda; border: 1px solid var(--success-color); }
+        .summary-No { background-color: #f8d7da; border: 1px solid var(--danger-color); }
+        .summary-Maybe { background-color: #fff3cd; border: 1px solid var(--warning-color); }
+        .summary-Total { background-color: var(--secondary-color); border: 1px solid var(--border-color); }
+
+        .count {
+            display: block;
+            font-size: 2em;
+            margin-bottom: 5px;
+            line-height: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="appContainer">
+        <h1>PlayCheck Organizer Dashboard (MVP Alpha)</h1>
+
+        <h2>1. Create New Game</h2>
+        <div id="eventCreationForm">
+            <div class="form-group">
+                <label for="gameName">Game Title (e.g., Friday 5-a-side)</label>
+                <input type="text" id="gameName" value="Friday Football at HQ" required>
+            </div>
+            <div class="form-group">
+                <label for="gameDate">Date</label>
+                <input type="date" id="gameDate" value="2026-01-09" required>
+            </div>
+            <div class="form-group">
+                <label for="gameTime">Time</label>
+                <input type="time" id="gameTime" value="18:30" required>
+            </div>
+            <div class="form-group">
+                <label for="location">Location</label>
+                <input type="text" id="location" value="Central Park Pitch 2" required>
+            </div>
+            <div class="form-group">
+                <label for="playerLimit">Player Limit (Goal: 10, Lock Squad at: 8)</label>
+                <input type="number" id="playerLimit" value="10" min="2" required>
+            </div>
+            <button id="createEventBtn">✨ Create Shareable RSVP Link</button>
+        </div>
+
+        <div id="rsvpLinkDisplay" style="display: none;">
+            <h3>Event Created! Share this link:</h3>
+            <p id="shareableLink"></p>
+            <p>*(In a real app, this link is what players would receive via WhatsApp/Email)*</p>
+        </div>
+
+        <h2 id="dashboardTitle" style="display: none;">3. Live Attendance Tracker</h2>
+        <div id="attendanceDashboard" style="display: none;">
+            <div class="summary-block">
+                <div class="summary-item summary-Yes">
+                    <span class="count" id="countYes">0</span>
+                    Confirmed (Yes)
+                </div>
+                <div class="summary-item summary-Maybe">
+                    <span class="count" id="countMaybe">0</span>
+                    Pending (Maybe)
+                </div>
+                <div class="summary-item summary-No">
+                    <span class="count" id="countNo">0</span>
+                    Unavailable (No)
+                </div>
+                <div class="summary-item summary-Total">
+                    <span class="count" id="countTotal">0</span>
+                    Total Responses
+                </div>
+            </div>
+
+            <div class="dashboard-container">
+                <div class="dashboard-header">Confirmed Players List</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Player Name</th>
+                            <th>Status</th>
+                            <th>Time Responded</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rsvpTableBody">
+                        <tr><td colspan="3">No responses yet. Use the link above to test!</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+
+        <div id="playerRsvpContainer">
+            <h3>Player RSVP: Confirm Your Spot!</h3>
+            <p id="playerGameDetails">**Game Details will appear here.**</p>
+
+            <div class="form-group">
+                <label for="playerName">Your Name (for tracking)</label>
+                <input type="text" id="playerName" value="" placeholder="Enter your name" required>
+            </div>
+
+            <p>I will be attending:</p>
+            <div>
+                <button class="rsvp-button rsvp-yes" data-response="Yes">✅ Yes, I'm In!</button>
+                <button class="rsvp-button rsvp-maybe" data-response="Maybe">🤔 Maybe, Keep me posted</button>
+                <button class="rsvp-button rsvp-no" data-response="No">❌ No, Can't make it</button>
+            </div>
+            <p id="rsvpMessage" style="margin-top: 15px; font-style: italic; color: var(--primary-color);"></p>
+        </div>
+
+    </div>
+
+    <script>
+        // JS Core Logic
+        const EVENT_STORAGE_KEY = 'playcheck_event';
+        const RSVPS_STORAGE_KEY = 'playcheck_rsvps';
+
+        const form = document.getElementById('eventCreationForm');
+        const createBtn = document.getElementById('createEventBtn');
+        const rsvpLinkDisplay = document.getElementById('rsvpLinkDisplay');
+        const shareableLinkEl = document.getElementById('shareableLink');
+        const attendanceDashboard = document.getElementById('attendanceDashboard');
+        const dashboardTitle = document.getElementById('dashboardTitle');
+        const rsvpTableBody = document.getElementById('rsvpTableBody');
+        const playerRsvpContainer = document.getElementById('playerRsvpContainer');
+        const playerGameDetails = document.getElementById('playerGameDetails');
+        const rsvpButtons = document.querySelectorAll('.rsvp-button');
+        const rsvpMessage = document.getElementById('rsvpMessage');
+        const playerNameInput = document.getElementById('playerName');
+
+        let currentEvent = null;
+        let rsvps = [];
+
+        // --- Core Data Management Functions (Simulating Backend) ---
+
+        /** Loads data from local storage. */
+        function loadState() {
+            const eventData = localStorage.getItem(EVENT_STORAGE_KEY);
+            const rsvpsData = localStorage.getItem(RSVPS_STORAGE_KEY);
+
+            if (eventData) {
+                currentEvent = JSON.parse(eventData);
+            }
+            if (rsvpsData) {
+                rsvps = JSON.parse(rsvpsData);
+            }
+        }
+
+        /** Saves data to local storage. */
+        function saveState() {
+            localStorage.setItem(EVENT_STORAGE_KEY, JSON.stringify(currentEvent));
+            localStorage.setItem(RSVPS_STORAGE_KEY, JSON.stringify(rsvps));
+        }
+
+        // --- Organizer View Functions ---
+
+        /** Renders the organizer dashboard with current event and RSVP data. */
+        function renderOrganizerDashboard() {
+            if (!currentEvent) {
+                rsvpLinkDisplay.style.display = 'none';
+                attendanceDashboard.style.display = 'none';
+                dashboardTitle.style.display = 'none';
+                form.style.display = 'block';
+                return;
+            }
+
+            // Display Event Link
+            const rsvpPath = window.location.pathname + '?event=' + currentEvent.id;
+            shareableLinkEl.innerHTML = `<a href="${rsvpPath}" target="_blank">${window.location.origin}${rsvpPath}</a>`;
+            rsvpLinkDisplay.style.display = 'block';
+            dashboardTitle.style.display = 'block';
+            attendanceDashboard.style.display = 'block';
+            form.style.display = 'none';
+
+            // Calculate Summary
+            const summary = rsvps.reduce((acc, rsvp) => {
+                acc[rsvp.status] = (acc[rsvp.status] || 0) + 1;
+                acc.Total += 1;
+                return acc;
+            }, { Yes: 0, No: 0, Maybe: 0, Total: 0 });
+
+            document.getElementById('countYes').textContent = summary.Yes;
+            document.getElementById('countNo').textContent = summary.No;
+            document.getElementById('countMaybe').textContent = summary.Maybe;
+            document.getElementById('countTotal').textContent = summary.Total;
+
+            // Render Table
+            if (rsvps.length === 0) {
+                rsvpTableBody.innerHTML = '<tr><td colspan="3">No responses yet. Use the link to test!</td></tr>';
+            } else {
+                rsvpTableBody.innerHTML = rsvps.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+                    .map(rsvp => `
+                        <tr>
+                            <td>${rsvp.name}</td>
+                            <td><span class="response-status status-${rsvp.status}">${rsvp.status}</span></td>
+                            <td>${new Date(rsvp.timestamp).toLocaleTimeString()}</td>
+                        </tr>
+                    `).join('');
+            }
+        }
+
+        /** Handles event creation submission. */
+        createBtn.addEventListener('click', (e) => {
+            const name = document.getElementById('gameName').value;
+            const date = document.getElementById('gameDate').value;
+            const time = document.getElementById('gameTime').value;
+            const location = document.getElementById('location').value;
+            const limit = document.getElementById('playerLimit').value;
+
+            if (!name || !date || !time || !location || !limit) {
+                alert('Please fill in all event details.');
+                return;
+            }
+
+            currentEvent = {
+                id: Date.now().toString(), // Simple unique ID
+                name,
+                date,
+                time,
+                location,
+                limit: parseInt(limit)
+            };
+            rsvps = []; // Reset RSVPs for the new event
+
+            saveState();
+            renderOrganizerDashboard();
+            history.pushState(null, '', window.location.pathname); // Clean URL after creation
+        });
+
+        // --- Player RSVP View Functions ---
+
+        /** Shows the player RSVP form with event details. */
+        function showPlayerRsvp(eventId) {
+            // Hide Organizer view
+            document.getElementById('appContainer').style.display = 'block';
+            document.getElementById('eventCreationForm').style.display = 'none';
+            document.getElementById('rsvpLinkDisplay').style.display = 'none';
+            document.getElementById('attendanceDashboard').style.display = 'none';
+            document.getElementById('dashboardTitle').style.display = 'none';
+            playerRsvpContainer.style.display = 'block';
+
+            if (!currentEvent || currentEvent.id !== eventId) {
+                playerGameDetails.innerHTML = '<strong>Error:</strong> Event not found or expired.';
+                rsvpButtons.forEach(btn => btn.disabled = true);
+                return;
+            }
+
+            playerGameDetails.innerHTML = `
+                <strong>${currentEvent.name}</strong><br>
+                **When:** ${currentEvent.date} at ${currentEvent.time}<br>
+                **Where:** ${currentEvent.location}<br>
+                **Goal:** ${currentEvent.limit} players
+            `;
+        }
+
+        /** Handles player RSVP submission. */
+        rsvpButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const playerName = playerNameInput.value.trim();
+                const response = this.getAttribute('data-response');
+
+                if (!playerName) {
+                    alert('Please enter your name to submit your RSVP.');
+                    playerNameInput.focus();
+                    return;
+                }
+
+                if (!currentEvent) {
+                    rsvpMessage.textContent = 'Event details could not be loaded.';
+                    return;
+                }
+
+                // Check for existing RSVP and update, or add new
+                const existingIndex = rsvps.findIndex(r => r.name.toLowerCase() === playerName.toLowerCase());
+
+                const newRsvp = {
+                    name: playerName,
+                    status: response,
+                    timestamp: new Date().toISOString()
+                };
+
+                if (existingIndex > -1) {
+                    rsvps[existingIndex] = newRsvp;
+                } else {
+                    rsvps.push(newRsvp);
+                }
+
+                saveState();
+                
+                // Update player confirmation message
+                rsvpMessage.innerHTML = `
+                    Thank you, **${playerName}**! Your availability is set to: 
+                    <span class="response-status status-${response}">${response}</span>.
+                    <br>This page will close in 5 seconds.
+                `;
+                
+                // Simulate an event-completion (redirect to a thank you page or close)
+                setTimeout(() => {
+                    // In a real app, this would redirect. Here, we refresh to organizer view
+                    // This is a simple MVP hack to demonstrate data update
+                    window.location.href = window.location.pathname;
+                }, 5000);
+            });
+        });
+
+        // --- Initialization and Routing ---
+
+        /** Parses URL for event ID to determine if the user is an organizer or a player. */
+        function init() {
+            loadState();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const eventId = urlParams.get('event');
+
+            if (eventId) {
+                // User is a Player (accessed RSVP link)
+                showPlayerRsvp(eventId);
+            } else {
+                // User is an Organizer (default view)
+                playerRsvpContainer.style.display = 'none';
+                renderOrganizerDashboard();
+            }
+        }
+
+        // Re-render the dashboard whenever the local storage changes (e.g., player submits RSVP)
+        window.addEventListener('storage', (e) => {
+            if (e.key === RSVPS_STORAGE_KEY && !window.location.search.includes('event')) {
+                loadState();
+                renderOrganizerDashboard();
+            }
+        });
+
+
+        // Start the application
+        init();
+
+    </script>
+</body>
+</html>
